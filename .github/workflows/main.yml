@@ -44,6 +44,7 @@ jobs:
             --collect-all rapidocr_onnxruntime \
             --collect-all imageio_ffmpeg \
             --collect-binaries onnxruntime \
+            --add-data "face_detection_yunet.onnx;." \
             meetsplit.py
           cp dist/MeetSplit.exe "$GITHUB_WORKSPACE/MeetSplit.exe"
 
