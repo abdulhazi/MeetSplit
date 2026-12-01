@@ -1,0 +1,64 @@
+name: Build MeetSplit for Windows
+
+on:
+  push:
+    paths:
+      - 'MeetSplit-Windows.zip'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Get repo files
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Unzip project
+        shell: bash
+        run: |
+          rm -rf win_src && mkdir win_src
+          unzip -q MeetSplit-Windows.zip -d win_src
+          SRC=$(dirname "$(find win_src -name meetsplit.py | head -n 1)")
+          echo "SRC=$SRC" >> "$GITHUB_ENV"
+
+      - name: Install libraries
+        shell: bash
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r "$SRC/requirements.txt" pyinstaller
+
+      - name: Build MeetSplit.exe
+        shell: bash
+        run: |
+          cd "$SRC"
+          pyinstaller --noconfirm --onefile --windowed --name MeetSplit \
+            --collect-all rapidocr_onnxruntime \
+            --collect-all imageio_ffmpeg \
+            --collect-binaries onnxruntime \
+            meetsplit.py
+          cp dist/MeetSplit.exe "$GITHUB_WORKSPACE/MeetSplit.exe"
+
+      - name: Upload EXE (artifact)
+        uses: actions/upload-artifact@v4
+        with:
+          name: MeetSplit-windows
+          path: MeetSplit.exe
+
+      - name: Publish EXE to Releases (direct download)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release delete windows-latest --yes --cleanup-tag || true
+          gh release create windows-latest MeetSplit.exe \
+            --title "MeetSplit Windows build ${{ github.run_number }}" \
+            --notes "Latest MeetSplit for Windows. Download MeetSplit.exe below and run it."
