@@ -30,6 +30,13 @@ jobs:
           SRC=$(dirname "$(find win_src -name meetsplit.py | head -n 1)")
           echo "SRC=$SRC" >> "$GITHUB_ENV"
 
+      - name: Download the voice model (too big to upload in the zip)
+        shell: bash
+        run: |
+          curl -sSL --retry 3 -o "$SRC/speaker_embedding.onnx" \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/3dspeaker_speech_campplus_sv_zh_en_16k-common_advanced.onnx
+          ls -la "$SRC"
+
       - name: Install libraries
         shell: bash
         run: |
@@ -45,6 +52,9 @@ jobs:
             --collect-all imageio_ffmpeg \
             --collect-binaries onnxruntime \
             --add-data "face_detection_yunet.onnx;." \
+            --add-data "silero_vad.onnx;." \
+            --add-data "speaker_embedding.onnx;." \
+            --collect-all sherpa_onnx \
             meetsplit.py
           cp dist/MeetSplit.exe "$GITHUB_WORKSPACE/MeetSplit.exe"
 
