@@ -3,8 +3,8 @@ name: Build MeetSplit for Windows
 on:
   push:
     paths:
-      - 'MeetSplit-Windows.zip'
-      - '.github/workflows/build-windows.yml'
+      - '**.zip'
+      - '.github/workflows/**'
   workflow_dispatch:
 
 permissions:
@@ -15,18 +15,27 @@ jobs:
     runs-on: windows-latest
     steps:
       - name: Get repo files
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.12'
 
-      - name: Unzip project
+      - name: Find and unzip the Windows project
         shell: bash
         run: |
+          ZIP=""
+          for z in *.zip; do
+            if unzip -l "$z" 2>/dev/null | grep -q "meetsplit.py"; then ZIP="$z"; break; fi
+          done
+          if [ -z "$ZIP" ]; then
+            echo "::error::No zip with the Windows project inside was found. Upload MeetSplit-Windows.zip."
+            exit 1
+          fi
+          echo "Using $ZIP"
           rm -rf win_src && mkdir win_src
-          unzip -q MeetSplit-Windows.zip -d win_src
+          unzip -q "$ZIP" -d win_src
           SRC=$(dirname "$(find win_src -name meetsplit.py | head -n 1)")
           echo "SRC=$SRC" >> "$GITHUB_ENV"
 
